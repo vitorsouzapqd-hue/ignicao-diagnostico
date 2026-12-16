@@ -518,11 +518,11 @@
             const extraCount = (item.item_images || []).length;
             return `
               <div class="admin-row" data-item-id="${item.id}">
-                <img
-                  class="admin-thumb"
-                  src="${escapeHtml(item.cover_image_url || '')}"
-                  alt="${escapeHtml(item.title)}"
-                />
+                ${
+                  item.cover_image_url
+                    ? `<img class="admin-thumb" src="${escapeHtml(item.cover_image_url)}" alt="${escapeHtml(item.title)}" />`
+                    : `<div class="admin-thumb" style="display:grid;place-items:center;font-size:0.72rem;color:var(--ink-muted);">Sem foto</div>`
+                }
                 <div>
                   <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
                     <span class="badge ${status.className}">${status.label}</span>
@@ -699,22 +699,17 @@
         e.preventDefault();
         showAlert(el.itemFormAlert, '');
 
-        if (!state.coverPhoto) {
-          showAlert(el.itemFormAlert, 'Escolha uma foto principal fixa para o item.', 'error');
-          return;
-        }
-
         el.saveItemBtn.disabled = true;
         try {
           const userId = state.session.user.id;
           const folder = `${userId}`;
-          const filesToUpload = (state.coverPhoto.file ? 1 : 0) + state.carouselPhotos.filter((p) => p.file).length;
+          const filesToUpload = (state.coverPhoto?.file ? 1 : 0) + state.carouselPhotos.filter((p) => p.file).length;
           let uploadedCount = 0;
 
-          let coverUrl = state.coverPhoto.url || '';
-          let coverPath = state.coverPhoto.path || '';
+          let coverUrl = state.coverPhoto?.url || '';
+          let coverPath = state.coverPhoto?.path || '';
 
-          if (state.coverPhoto.file) {
+          if (state.coverPhoto?.file) {
             uploadedCount++;
             el.uploadProgress.textContent = `Comprimindo e enviando fotos (${uploadedCount}/${filesToUpload})...`;
             const uploaded = await uploadPhoto(state.coverPhoto.file, folder);

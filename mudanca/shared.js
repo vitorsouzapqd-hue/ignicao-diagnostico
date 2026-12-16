@@ -36,6 +36,7 @@
   function formatBRL(value) {
     const num = Number(value);
     if (!Number.isFinite(num)) return 'R$ 0,00';
+    if (num === 0) return 'Doação';
     return num.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
   }
 

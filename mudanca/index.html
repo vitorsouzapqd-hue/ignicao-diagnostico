@@ -93,6 +93,7 @@
 
         <div class="stage-wrap" id="stage-wrap" title="Clique para ampliar">
           <img id="stage-image" src="" alt="" />
+          <div id="stage-empty" class="card-placeholder" hidden>Fotos serão adicionadas em breve</div>
           <span class="stage-tag" id="stage-tag">Foto Principal</span>
         </div>
 
@@ -202,6 +203,7 @@
         modalCloseBtn: document.getElementById('modal-close-btn'),
         stageWrap: document.getElementById('stage-wrap'),
         stageImage: document.getElementById('stage-image'),
+        stageEmpty: document.getElementById('stage-empty'),
         stageTag: document.getElementById('stage-tag'),
         stageLabel: document.getElementById('stage-label'),
         backToCoverBtn: document.getElementById('back-to-cover-btn'),
@@ -342,7 +344,7 @@
                   ${
                     cover
                       ? `<img src="${escapeHtml(cover)}" alt="${escapeHtml(item.title)}" loading="lazy" />`
-                      : `<div class="card-placeholder">Sem foto</div>`
+                      : `<div class="card-placeholder">Foto em breve</div>`
                   }
                   <span class="badge ${status.className} card-status-float">${status.label}</span>
                   ${
@@ -387,13 +389,18 @@
       function updateStagePhoto(index) {
         const photos = state.modalPhotos;
         if (photos.length === 0) {
+          el.stageImage.hidden = true;
           el.stageImage.removeAttribute('src');
-          el.stageImage.alt = 'Sem foto disponível';
-          el.stageTag.textContent = 'Sem foto';
+          el.stageEmpty.hidden = false;
+          el.stageWrap.style.cursor = 'default';
+          el.stageTag.textContent = 'Foto em breve';
           el.stageLabel.textContent = 'Fotos do item';
           el.backToCoverBtn.hidden = true;
           return;
         }
+        el.stageImage.hidden = false;
+        el.stageEmpty.hidden = true;
+        el.stageWrap.style.cursor = 'zoom-in';
         const safeIdx = ((index % photos.length) + photos.length) % photos.length;
         state.activePhotoIndex = safeIdx;
         const current = photos[safeIdx];
