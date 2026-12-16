@@ -89,6 +89,10 @@
             <label class="field-label" for="set-pickup">Local de retirada</label>
             <input id="set-pickup" class="field-input" placeholder="Ex.: Pituba, Salvador - BA" />
           </div>
+          <div class="form-group">
+            <label class="field-label" for="set-payment">Pagamento e regra de retirada</label>
+            <input id="set-payment" class="field-input" placeholder="Ex.: Pix na retirada · Retirada por conta do comprador" />
+          </div>
           <div class="form-group full">
             <label class="field-label" for="set-banner">Aviso no topo da página</label>
             <textarea id="set-banner" class="field-textarea"></textarea>
@@ -168,7 +172,7 @@
           </div>
 
           <!-- FOTO PRINCIPAL FIXA -->
-          <div class="form-group full">
+          <div class="form-group full" id="photo-upload-zone">
             <label class="field-label">Foto principal fixa (capa do card e 1ª imagem)</label>
             <div class="upload-zone">
               <div class="upload-zone-top">
@@ -215,9 +219,12 @@
         <div class="panel-header">
           <div>
             <h2 class="panel-title">Itens cadastrados (<span id="admin-items-count">0</span>)</h2>
-            <p style="font-size:0.86rem;color:var(--ink-soft);">Troque o status com 1 clique quando alguém reservar ou comprar.</p>
+            <p style="font-size:0.86rem;color:var(--ink-soft);">Ajuste preço, fotos ou troque o status com 1 clique.</p>
           </div>
-          <input type="search" id="admin-search" class="field-input" style="max-width:260px;" placeholder="Filtrar itens..." />
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <button type="button" id="copy-whatsapp-list-btn" class="btn btn-whatsapp btn-sm">Copiar resumo p/ WhatsApp</button>
+            <input type="search" id="admin-search" class="field-input" style="max-width:240px;" placeholder="Filtrar itens..." />
+          </div>
         </div>
 
         <div class="chips" id="admin-filter-chips" style="margin-bottom:14px;"></div>
@@ -281,11 +288,13 @@
         setTitle: document.getElementById('set-title'),
         setWhatsapp: document.getElementById('set-whatsapp'),
         setPickup: document.getElementById('set-pickup'),
+        setPayment: document.getElementById('set-payment'),
         setBanner: document.getElementById('set-banner'),
         saveSettingsBtn: document.getElementById('save-settings-btn'),
         newPasswordInput: document.getElementById('new-password-input'),
         changePasswordBtn: document.getElementById('change-password-btn'),
         itemFormCard: document.getElementById('item-form-card'),
+        photoUploadZone: document.getElementById('photo-upload-zone'),
         formHeading: document.getElementById('form-heading'),
         cancelEditBtn: document.getElementById('cancel-edit-btn'),
         itemFormAlert: document.getElementById('item-form-alert'),
@@ -307,6 +316,7 @@
         uploadProgress: document.getElementById('upload-progress'),
         saveItemBtn: document.getElementById('save-item-btn'),
         adminItemsCount: document.getElementById('admin-items-count'),
+        copyWhatsappListBtn: document.getElementById('copy-whatsapp-list-btn'),
         adminSearch: document.getElementById('admin-search'),
         adminFilterChips: document.getElementById('admin-filter-chips'),
         adminItemsList: document.getElementById('admin-items-list'),
@@ -397,6 +407,7 @@
           el.setTitle.value = settingsRes.data.site_title || '';
           el.setWhatsapp.value = settingsRes.data.whatsapp_number || '';
           el.setPickup.value = settingsRes.data.pickup_location || '';
+          el.setPayment.value = settingsRes.data.payment_pickup_info || '';
           el.setBanner.value = settingsRes.data.banner_note || '';
         }
 
@@ -459,7 +470,7 @@
         renderCarouselPreview();
       }
 
-      function startEditItem(itemId) {
+      function startEditItem(itemId, focusPhotos = false) {
         const item = state.items.find((i) => Number(i.id) === Number(itemId));
         if (!item) return;
 
@@ -495,7 +506,8 @@
 
         renderCoverPreview();
         renderCarouselPreview();
-        el.itemFormCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        const scrollTarget = focusPhotos ? el.photoUploadZone : el.itemFormCard;
+        scrollTarget.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
 
       async function uploadPhoto(file, folder) {
@@ -578,8 +590,14 @@
                   <div style="font-size:0.86rem;color:var(--ink-soft);">
                     ${formatBRL(item.price)} · ${item.cover_image_url ? '1 principal' : 'sem capa'} + ${extraCount} no carrossel
                   </div>
+                  <div class="inline-price-wrap">
+                    <span style="font-size:0.82rem;color:var(--ink-muted);font-weight:700;">R$</span>
+                    <input type="number" step="0.01" min="0" class="inline-price-input" value="${Number(item.price ?? 0)}" aria-label="Preço rápido de ${escapeHtml(item.title)}" />
+                    <button type="button" class="btn btn-ghost btn-sm" data-action="save-price">Salvar R$</button>
+                  </div>
                 </div>
                 <div class="admin-row-actions">
+                  ${!item.cover_image_url ? `<button type="button" class="btn btn-primary btn-sm" data-action="add-photo">Subir foto</button>` : ''}
                   <button type="button" class="btn btn-ghost btn-sm" data-status="available" ${item.status === 'available' ? 'disabled' : ''}>Disponível</button>
                   <button type="button" class="btn btn-ghost btn-sm" data-status="reserved" ${item.status === 'reserved' ? 'disabled' : ''}>Reservado</button>
                   <button type="button" class="btn btn-ghost btn-sm" data-status="sold" ${item.status === 'sold' ? 'disabled' : ''}>Vendido</button>
@@ -662,6 +680,7 @@
               site_title: el.setTitle.value.trim(),
               whatsapp_number: el.setWhatsapp.value.trim(),
               pickup_location: el.setPickup.value.trim(),
+              payment_pickup_info: el.setPayment.value.trim(),
               banner_note: el.setBanner.value.trim()
             })
             .eq('id', state.settings.id)
@@ -850,6 +869,39 @@
       });
 
       // Ações na lista
+      el.copyWhatsappListBtn.addEventListener('click', async () => {
+        const available = state.items.filter((i) => i.status === 'available');
+        if (available.length === 0) {
+          showToast('Nenhum item disponível para listar.');
+          return;
+        }
+        const paid = available.filter((i) => Number(i.price) > 0);
+        const free = available.filter((i) => Number(i.price) === 0);
+        const lines = [
+          `*${state.settings?.site_title || 'Bazar de Mudança do Vítor'}*`,
+          state.settings?.pickup_location ? `Retirada: ${state.settings.pickup_location}` : '',
+          ''
+        ];
+        if (paid.length > 0) {
+          lines.push('*À venda:*');
+          paid.forEach((i) => lines.push(`• ${i.title} — ${formatBRL(i.price)}`));
+          lines.push('');
+        }
+        if (free.length > 0) {
+          lines.push('*Para doação:*');
+          free.forEach((i) => lines.push(`• ${i.title}`));
+          lines.push('');
+        }
+        lines.push(`Fotos e detalhes aqui: ${window.location.origin}/mudanca/`);
+        const text = lines.filter((l, idx, arr) => !(l === '' && arr[idx - 1] === '')).join('\n');
+        try {
+          await navigator.clipboard.writeText(text);
+          showToast('Resumo copiado! Agora é só colar no WhatsApp.');
+        } catch {
+          showToast('Não foi possível copiar automaticamente.');
+        }
+      });
+
       el.adminSearch.addEventListener('input', renderAdminList);
       el.adminFilterChips.addEventListener('click', (e) => {
         const chip = e.target.closest('.chip');
@@ -881,7 +933,31 @@
         if (!actionBtn) return;
 
         if (actionBtn.dataset.action === 'edit') {
-          startEditItem(itemId);
+          startEditItem(itemId, false);
+          return;
+        }
+
+        if (actionBtn.dataset.action === 'add-photo') {
+          startEditItem(itemId, true);
+          return;
+        }
+
+        if (actionBtn.dataset.action === 'save-price') {
+          const priceInput = row.querySelector('.inline-price-input');
+          const nextPrice = Number(priceInput?.value);
+          if (!Number.isFinite(nextPrice) || nextPrice < 0) {
+            showToast('Informe um valor válido (ou 0 para Doação).');
+            return;
+          }
+          actionBtn.disabled = true;
+          const { error } = await supabase.from('items').update({ price: nextPrice }).eq('id', itemId);
+          if (error) {
+            showToast(error.message);
+            actionBtn.disabled = false;
+          } else {
+            showToast('Preço atualizado!');
+            await loadAdminData();
+          }
           return;
         }
 

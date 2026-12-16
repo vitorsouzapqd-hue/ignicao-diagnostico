@@ -8,7 +8,15 @@
   <meta property="og:title" content="Bazar de Mudança | Vítor Velame" />
   <meta property="og:description" content="Estou de mudança e não vou levar nada — confira os itens disponíveis com fotos e valores." />
   <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Vítor Velame" />
   <meta property="og:url" content="https://vitorvelame.com.br/mudanca/" />
+  <meta property="og:image" content="https://vitorvelame.com.br/mudanca/og-bazar.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Bazar de Mudança | Vítor Velame" />
+  <meta name="twitter:description" content="Móveis, eletrodomésticos, eletrônicos e doações — confira fotos e valores." />
+  <meta name="twitter:image" content="https://vitorvelame.com.br/mudanca/og-bazar.png" />
   <meta name="theme-color" content="#C85A32" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23C85A32'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-family='Georgia,serif' font-weight='700' font-size='36' fill='white'%3EV%3C/text%3E%3C/svg%3E" />
 
@@ -143,6 +151,10 @@
 
         <p id="modal-desc" class="modal-desc"></p>
 
+        <div id="modal-payment-info" class="payment-box">
+          Pagamento via Pix na retirada · Retirada por conta do comprador no local.
+        </div>
+
         <div class="modal-actions">
           <a id="modal-whatsapp-btn" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp">
             Tenho interesse · Chamar no WhatsApp
@@ -232,6 +244,7 @@
         modalCondition: document.getElementById('modal-condition'),
         modalDimensions: document.getElementById('modal-dimensions'),
         modalDesc: document.getElementById('modal-desc'),
+        modalPaymentInfo: document.getElementById('modal-payment-info'),
         modalWhatsappBtn: document.getElementById('modal-whatsapp-btn'),
         modalSoldNote: document.getElementById('modal-sold-note'),
         modalNoWhatsapp: document.getElementById('modal-no-whatsapp'),
@@ -262,7 +275,24 @@
       }
 
       function renderCategoryChips() {
-        const list = ['Todos', 'Doação', ...CATEGORIES];
+        const baseItems = state.hideSold ? state.items.filter((i) => i.status !== 'sold') : state.items;
+        const counts = {
+          Todos: baseItems.length,
+          'Doação': baseItems.filter((i) => Number(i.price) === 0).length
+        };
+        for (const cat of CATEGORIES) {
+          counts[cat] = baseItems.filter((i) => i.category === cat).length;
+        }
+
+        const list = ['Todos', 'Doação', ...CATEGORIES].filter((cat) => {
+          if (cat === 'Todos') return true;
+          return baseItems.length === 0 || counts[cat] > 0;
+        });
+
+        if (!list.includes(state.activeCategory)) {
+          state.activeCategory = 'Todos';
+        }
+
         el.categoryChips.innerHTML = list
           .map(
             (cat) => `
@@ -270,7 +300,7 @@
               type="button"
               class="chip ${state.activeCategory === cat ? 'active' : ''}"
               data-category="${escapeHtml(cat)}"
-            >${escapeHtml(cat)}</button>`
+            >${escapeHtml(cat)}${baseItems.length > 0 ? ` (${counts[cat]})` : ''}</button>`
           )
           .join('');
       }
@@ -289,8 +319,10 @@
         if (s.pickup_location) {
           metaPills.push(`<span class="meta-pill">Retirada: ${escapeHtml(s.pickup_location)}</span>`);
         }
+        if (s.payment_pickup_info) {
+          metaPills.push(`<span class="meta-pill">${escapeHtml(s.payment_pickup_info)}</span>`);
+        }
         if (s.whatsapp_number) {
-          metaPills.push(`<span class="meta-pill">Negociação direta via WhatsApp</span>`);
           const phone = normalizePhoneBR(s.whatsapp_number);
           if (phone) {
             el.topbarWhatsappBtn.href = `https://wa.me/${phone}?text=${encodeURIComponent('Oi Vítor! Vi seu bazar de mudança e gostaria de saber sobre alguns itens.')}`;
@@ -350,7 +382,8 @@
           el.grid.innerHTML = `
             <div class="empty-state">
               <h3>Nenhum item encontrado</h3>
-              <p>Tente limpar os filtros ou buscar por outro termo.</p>
+              <p style="margin-bottom:14px;">Tente limpar os filtros ou buscar por outro termo.</p>
+              <button type="button" id="clear-filters-btn" class="btn btn-ghost btn-sm">Limpar filtros</button>
             </div>`;
           return;
         }
@@ -465,6 +498,10 @@
         el.modalCondition.textContent = item.condition || '—';
         el.modalDimensions.textContent = item.dimensions || state.settings?.pickup_location || 'A combinar';
         el.modalDesc.textContent = item.description || 'Sem observações adicionais.';
+        el.modalPaymentInfo.textContent =
+          state.settings?.payment_pickup_info || 'Pagamento via Pix na retirada · Retirada por conta do comprador no local.';
+        el.modalWhatsappBtn.textContent =
+          Number(item.price) === 0 ? 'Tenho interesse na doação · WhatsApp' : 'Tenho interesse · Chamar no WhatsApp';
 
         // Render carrossel (foto principal fixa + outras fotos)
         if (state.modalPhotos.length > 1) {
@@ -547,6 +584,7 @@
           state.items = itemsRes.data || [];
 
           renderSettings();
+          renderCategoryChips();
           renderCatalog();
 
           const params = new URLSearchParams(window.location.search);
@@ -585,10 +623,21 @@
 
       el.hideSoldCheckbox.addEventListener('change', (e) => {
         state.hideSold = e.target.checked;
+        renderCategoryChips();
         renderCatalog();
       });
 
       el.grid.addEventListener('click', (e) => {
+        if (e.target.closest('#clear-filters-btn')) {
+          state.activeCategory = 'Todos';
+          state.search = '';
+          state.hideSold = false;
+          el.searchInput.value = '';
+          el.hideSoldCheckbox.checked = false;
+          renderCategoryChips();
+          renderCatalog();
+          return;
+        }
         const card = e.target.closest('.item-card');
         if (card) openItemModal(card.dataset.itemId);
       });

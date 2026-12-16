@@ -842,6 +842,41 @@ a {
   color: var(--ink);
 }
 
+.payment-box {
+  background: var(--sage-bg);
+  color: var(--sage);
+  border: 1px solid rgba(36, 92, 67, 0.2);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.inline-price-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  flex-wrap: wrap;
+}
+
+.inline-price-input {
+  width: 112px;
+  min-height: 36px;
+  padding: 5px 9px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.inline-price-input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
 .modal-desc {
   color: var(--ink-soft);
   font-size: 0.95rem;
