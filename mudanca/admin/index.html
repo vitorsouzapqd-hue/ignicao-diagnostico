@@ -6,6 +6,7 @@
   <title>Gerenciar Bazar de Mudança | Vítor Velame</title>
   <meta name="robots" content="noindex, nofollow" />
   <meta name="theme-color" content="#C85A32" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23C85A32'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-family='Georgia,serif' font-weight='700' font-size='36' fill='white'%3EV%3C/text%3E%3C/svg%3E" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -94,6 +95,13 @@
           </div>
           <div class="form-group full" style="flex-direction:row;justify-content:flex-end;">
             <button type="submit" id="save-settings-btn" class="btn btn-primary">Salvar configurações</button>
+          </div>
+          <div class="form-group full" style="border-top:1px solid var(--border);padding-top:14px;margin-top:4px;">
+            <label class="field-label" for="new-password-input">Trocar senha de acesso do painel</label>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+              <input id="new-password-input" type="password" class="field-input" style="max-width:260px;" placeholder="Nova senha (mín. 6 caracteres)" minlength="6" />
+              <button type="button" id="change-password-btn" class="btn btn-ghost btn-sm">Atualizar senha</button>
+            </div>
           </div>
         </form>
       </section>
@@ -212,6 +220,8 @@
           <input type="search" id="admin-search" class="field-input" style="max-width:260px;" placeholder="Filtrar itens..." />
         </div>
 
+        <div class="chips" id="admin-filter-chips" style="margin-bottom:14px;"></div>
+
         <div id="admin-items-list" class="admin-list"></div>
       </section>
     </div>
@@ -243,6 +253,7 @@
         authMode: 'login',
         settings: null,
         items: [],
+        adminFilter: 'all',
         editingId: null,
         // coverPhoto: { url, path, file, objectUrl } | null
         coverPhoto: null,
@@ -272,6 +283,8 @@
         setPickup: document.getElementById('set-pickup'),
         setBanner: document.getElementById('set-banner'),
         saveSettingsBtn: document.getElementById('save-settings-btn'),
+        newPasswordInput: document.getElementById('new-password-input'),
+        changePasswordBtn: document.getElementById('change-password-btn'),
         itemFormCard: document.getElementById('item-form-card'),
         formHeading: document.getElementById('form-heading'),
         cancelEditBtn: document.getElementById('cancel-edit-btn'),
@@ -295,6 +308,7 @@
         saveItemBtn: document.getElementById('save-item-btn'),
         adminItemsCount: document.getElementById('admin-items-count'),
         adminSearch: document.getElementById('admin-search'),
+        adminFilterChips: document.getElementById('admin-filter-chips'),
         adminItemsList: document.getElementById('admin-items-list'),
         toast: document.getElementById('toast')
       };
@@ -498,9 +512,40 @@
         return { url: data.publicUrl, path };
       }
 
+      function renderAdminFilterChips() {
+        const counts = {
+          all: state.items.length,
+          noPhoto: state.items.filter((i) => !i.cover_image_url).length,
+          available: state.items.filter((i) => i.status === 'available').length,
+          reserved: state.items.filter((i) => i.status === 'reserved').length,
+          sold: state.items.filter((i) => i.status === 'sold').length
+        };
+        const defs = [
+          { key: 'all', label: `Todos (${counts.all})` },
+          { key: 'noPhoto', label: `Sem foto (${counts.noPhoto})` },
+          { key: 'available', label: `Disponíveis (${counts.available})` },
+          { key: 'reserved', label: `Reservados (${counts.reserved})` },
+          { key: 'sold', label: `Vendidos (${counts.sold})` }
+        ];
+        el.adminFilterChips.innerHTML = defs
+          .map(
+            (d) =>
+              `<button type="button" class="chip ${state.adminFilter === d.key ? 'active' : ''}" data-filter="${d.key}">${d.label}</button>`
+          )
+          .join('');
+      }
+
       function renderAdminList() {
+        renderAdminFilterChips();
         const q = el.adminSearch.value.trim().toLowerCase();
         const filtered = state.items.filter((item) => {
+          if (state.adminFilter === 'noPhoto' && item.cover_image_url) return false;
+          if (
+            (state.adminFilter === 'available' || state.adminFilter === 'reserved' || state.adminFilter === 'sold') &&
+            item.status !== state.adminFilter
+          ) {
+            return false;
+          }
           if (!q) return true;
           return `${item.title} ${item.category} ${item.description}`.toLowerCase().includes(q);
         });
@@ -508,7 +553,7 @@
         el.adminItemsCount.textContent = String(state.items.length);
 
         if (filtered.length === 0) {
-          el.adminItemsList.innerHTML = `<p style="color:var(--ink-soft);">Nenhum item cadastrado ainda.</p>`;
+          el.adminItemsList.innerHTML = `<p style="color:var(--ink-soft);">Nenhum item encontrado neste filtro.</p>`;
           return;
         }
 
@@ -526,6 +571,7 @@
                 <div>
                   <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
                     <span class="badge ${status.className}">${status.label}</span>
+                    ${!item.cover_image_url ? `<span class="badge badge-reserved">Falta foto</span>` : ''}
                     <span style="font-size:0.78rem;color:var(--ink-muted);font-weight:600;">${escapeHtml(item.category)}</span>
                   </div>
                   <strong style="font-size:1rem;">${escapeHtml(item.title)}</strong>
@@ -628,6 +674,25 @@
           showToast(err.message || 'Erro ao salvar configurações.');
         } finally {
           el.saveSettingsBtn.disabled = false;
+        }
+      });
+
+      el.changePasswordBtn.addEventListener('click', async () => {
+        const newPassword = el.newPasswordInput.value;
+        if (!newPassword || newPassword.length < 6) {
+          showToast('Digite uma nova senha com pelo menos 6 caracteres.');
+          return;
+        }
+        el.changePasswordBtn.disabled = true;
+        try {
+          const { error } = await supabase.auth.updateUser({ password: newPassword });
+          if (error) throw error;
+          el.newPasswordInput.value = '';
+          showToast('Senha atualizada com sucesso!');
+        } catch (err) {
+          showToast(err.message || 'Erro ao atualizar senha.');
+        } finally {
+          el.changePasswordBtn.disabled = false;
         }
       });
 
@@ -786,6 +851,12 @@
 
       // Ações na lista
       el.adminSearch.addEventListener('input', renderAdminList);
+      el.adminFilterChips.addEventListener('click', (e) => {
+        const chip = e.target.closest('.chip');
+        if (!chip) return;
+        state.adminFilter = chip.dataset.filter;
+        renderAdminList();
+      });
 
       el.adminItemsList.addEventListener('click', async (e) => {
         const row = e.target.closest('.admin-row');

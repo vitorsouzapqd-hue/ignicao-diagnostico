@@ -556,9 +556,31 @@ a {
   color: var(--ink);
 }
 
+.card-price.is-free,
+.modal-price.is-free {
+  color: var(--sage);
+}
+
 .item-card.is-sold .card-price {
   text-decoration: line-through;
   color: var(--ink-muted);
+}
+
+.site-footer {
+  border-top: 1px solid var(--border);
+  padding: 22px 0 36px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.84rem;
+  color: var(--ink-muted);
+}
+
+.site-footer a:hover {
+  color: var(--ink);
+  text-decoration: underline;
 }
 
 .negotiable-tag {

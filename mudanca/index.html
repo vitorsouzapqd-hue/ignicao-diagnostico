@@ -8,7 +8,9 @@
   <meta property="og:title" content="Bazar de Mudança | Vítor Velame" />
   <meta property="og:description" content="Estou de mudança e não vou levar nada — confira os itens disponíveis com fotos e valores." />
   <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://vitorvelame.com.br/mudanca/" />
   <meta name="theme-color" content="#C85A32" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23C85A32'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-family='Georgia,serif' font-weight='700' font-size='36' fill='white'%3EV%3C/text%3E%3C/svg%3E" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -24,7 +26,7 @@
       </a>
       <div class="topbar-actions">
         <button type="button" id="share-catalog-btn" class="btn btn-ghost btn-sm">Compartilhar</button>
-        <a href="/mudanca/admin/" class="btn btn-primary btn-sm">Gerenciar</a>
+        <a id="topbar-whatsapp-btn" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp btn-sm" hidden>WhatsApp</a>
       </div>
     </div>
   </header>
@@ -78,6 +80,11 @@
       <div class="skeleton"></div>
       <div class="skeleton"></div>
     </section>
+
+    <footer class="site-footer">
+      <span>Bazar de mudança · Vítor Velame</span>
+      <a href="/mudanca/admin/">Área do anunciante</a>
+    </footer>
   </main>
 
   <!-- Modal de Detalhes do Item -->
@@ -140,6 +147,9 @@
           <a id="modal-whatsapp-btn" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp">
             Tenho interesse · Chamar no WhatsApp
           </a>
+          <p id="modal-sold-note" class="alert alert-info" hidden style="margin-bottom:0;">
+            Este item já foi vendido.
+          </p>
           <p id="modal-no-whatsapp" class="alert alert-info" hidden style="margin-bottom:0;">
             WhatsApp de contato ainda não configurado no painel administrativo.
           </p>
@@ -169,6 +179,7 @@
         createClient,
         formatBRL,
         escapeHtml,
+        normalizePhoneBR,
         buildWhatsAppUrl
       } = window.BazarShared;
 
@@ -199,6 +210,7 @@
         categoryChips: document.getElementById('category-chips'),
         grid: document.getElementById('catalog-grid'),
         shareCatalogBtn: document.getElementById('share-catalog-btn'),
+        topbarWhatsappBtn: document.getElementById('topbar-whatsapp-btn'),
         modal: document.getElementById('item-modal'),
         modalCloseBtn: document.getElementById('modal-close-btn'),
         stageWrap: document.getElementById('stage-wrap'),
@@ -221,6 +233,7 @@
         modalDimensions: document.getElementById('modal-dimensions'),
         modalDesc: document.getElementById('modal-desc'),
         modalWhatsappBtn: document.getElementById('modal-whatsapp-btn'),
+        modalSoldNote: document.getElementById('modal-sold-note'),
         modalNoWhatsapp: document.getElementById('modal-no-whatsapp'),
         modalCopyLinkBtn: document.getElementById('modal-copy-link-btn'),
         lightbox: document.getElementById('lightbox'),
@@ -249,7 +262,7 @@
       }
 
       function renderCategoryChips() {
-        const list = ['Todos', ...CATEGORIES];
+        const list = ['Todos', 'Doação', ...CATEGORIES];
         el.categoryChips.innerHTML = list
           .map(
             (cat) => `
@@ -278,6 +291,11 @@
         }
         if (s.whatsapp_number) {
           metaPills.push(`<span class="meta-pill">Negociação direta via WhatsApp</span>`);
+          const phone = normalizePhoneBR(s.whatsapp_number);
+          if (phone) {
+            el.topbarWhatsappBtn.href = `https://wa.me/${phone}?text=${encodeURIComponent('Oi Vítor! Vi seu bazar de mudança e gostaria de saber sobre alguns itens.')}`;
+            el.topbarWhatsappBtn.hidden = false;
+          }
         }
         el.heroMeta.innerHTML = metaPills.join('');
       }
@@ -288,7 +306,11 @@
 
         let list = state.items.filter((item) => {
           if (state.hideSold && item.status === 'sold') return false;
-          if (state.activeCategory !== 'Todos' && item.category !== state.activeCategory) return false;
+          if (state.activeCategory === 'Doação') {
+            if (Number(item.price) !== 0) return false;
+          } else if (state.activeCategory !== 'Todos' && item.category !== state.activeCategory) {
+            return false;
+          }
           if (q) {
             const hay = `${item.title} ${item.description} ${item.category} ${item.dimensions}`.toLowerCase();
             if (!hay.includes(q)) return false;
@@ -362,7 +384,7 @@
                       : ''
                   }
                   <div class="card-footer">
-                    <span class="card-price">${formatBRL(item.price)}</span>
+                    <span class="card-price ${Number(item.price) === 0 ? 'is-free' : ''}">${formatBRL(item.price)}</span>
                     ${item.negotiable ? `<span class="negotiable-tag">Negociável</span>` : ''}
                   </div>
                 </div>
@@ -438,6 +460,7 @@
         el.modalCategory.textContent = item.category;
         el.modalTitle.textContent = item.title;
         el.modalPrice.textContent = formatBRL(item.price);
+        el.modalPrice.classList.toggle('is-free', Number(item.price) === 0);
         el.modalNegotiable.hidden = !item.negotiable;
         el.modalCondition.textContent = item.condition || '—';
         el.modalDimensions.textContent = item.dimensions || state.settings?.pickup_location || 'A combinar';
@@ -467,12 +490,15 @@
         if (waUrl && item.status !== 'sold') {
           el.modalWhatsappBtn.href = waUrl;
           el.modalWhatsappBtn.hidden = false;
+          el.modalSoldNote.hidden = true;
           el.modalNoWhatsapp.hidden = true;
         } else if (item.status === 'sold') {
           el.modalWhatsappBtn.hidden = true;
+          el.modalSoldNote.hidden = false;
           el.modalNoWhatsapp.hidden = true;
         } else {
           el.modalWhatsappBtn.hidden = true;
+          el.modalSoldNote.hidden = true;
           el.modalNoWhatsapp.hidden = false;
         }
 
@@ -605,6 +631,23 @@
       });
       el.lightboxPrev.addEventListener('click', () => updateStagePhoto(state.activePhotoIndex - 1));
       el.lightboxNext.addEventListener('click', () => updateStagePhoto(state.activePhotoIndex + 1));
+
+      // Swipe horizontal no celular (palco do modal e lightbox)
+      function attachSwipe(targetEl) {
+        let startX = 0;
+        targetEl.addEventListener('touchstart', (e) => {
+          startX = e.changedTouches[0]?.clientX || 0;
+        }, { passive: true });
+        targetEl.addEventListener('touchend', (e) => {
+          if (state.modalPhotos.length <= 1) return;
+          const deltaX = (e.changedTouches[0]?.clientX || 0) - startX;
+          if (Math.abs(deltaX) > 45) {
+            updateStagePhoto(state.activePhotoIndex + (deltaX < 0 ? 1 : -1));
+          }
+        }, { passive: true });
+      }
+      attachSwipe(el.stageWrap);
+      attachSwipe(el.lightbox);
 
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
