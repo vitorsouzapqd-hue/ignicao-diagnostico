@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gerenciar Bazar de Mudança | Vítor Velame</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#C85A32" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/mudanca/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="/mudanca/" class="brand">
+        <span class="brand-mark">V</span>
+        <span>Painel do Bazar</span>
+      </a>
+      <div class="topbar-actions">
+        <a href="/mudanca/" class="btn btn-ghost btn-sm">Ver vitrine</a>
+        <button type="button" id="logout-btn" class="btn btn-ghost btn-sm" hidden>Sair</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container admin-main">
+    <!-- TELA DE LOGIN -->
+    <section id="auth-section" class="panel-card auth-box">
+      <div class="panel-header" style="margin-bottom:12px;">
+        <h1 class="panel-title">Acesso do Vítor</h1>
+      </div>
+
+      <div class="auth-tabs" role="tablist">
+        <button type="button" class="auth-tab active" data-auth-mode="login">Entrar</button>
+        <button type="button" class="auth-tab" data-auth-mode="signup">1º Acesso</button>
+        <button type="button" class="auth-tab" data-auth-mode="magic">Link Mágico</button>
+      </div>
+
+      <div id="auth-alert" class="alert" hidden></div>
+
+      <form id="auth-form" style="display:flex;flex-direction:column;gap:14px;">
+        <div class="form-group">
+          <label class="field-label" for="auth-email">E-mail autorizado</label>
+          <input id="auth-email" type="email" class="field-input" value="vitorsouzapqd@gmail.com" required />
+        </div>
+
+        <div class="form-group" id="auth-password-group">
+          <label class="field-label" for="auth-password">Senha</label>
+          <input id="auth-password" type="password" class="field-input" placeholder="Mínimo 6 caracteres" minlength="6" />
+        </div>
+
+        <button type="submit" id="auth-submit-btn" class="btn btn-primary">Entrar no painel</button>
+      </form>
+    </section>
+
+    <!-- ÁREA LOGADA (SEM PERMISSÃO) -->
+    <section id="unauthorized-section" class="panel-card auth-box" hidden>
+      <h2 class="panel-title" style="margin-bottom:10px;">Conta não autorizada</h2>
+      <p id="unauthorized-text" style="color:var(--ink-soft);margin-bottom:16px;"></p>
+      <button type="button" id="unauthorized-logout-btn" class="btn btn-danger">Sair e trocar de conta</button>
+    </section>
+
+    <!-- PAINEL PRINCIPAL -->
+    <div id="dashboard-section" class="admin-stack" hidden>
+      <!-- Configurações do Bazar -->
+      <section class="panel-card">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Configurações da Vitrine</h2>
+            <p style="font-size:0.86rem;color:var(--ink-soft);">WhatsApp para interessados, bairro de retirada e aviso no topo.</p>
+          </div>
+          <button type="button" id="toggle-settings-btn" class="btn btn-ghost btn-sm">Mostrar / Ocultar</button>
+        </div>
+
+        <form id="settings-form" class="form-grid" hidden>
+          <div class="form-group">
+            <label class="field-label" for="set-title">Título do bazar</label>
+            <input id="set-title" class="field-input" required />
+          </div>
+          <div class="form-group">
+            <label class="field-label" for="set-whatsapp">WhatsApp (com DDD)</label>
+            <input id="set-whatsapp" class="field-input" placeholder="Ex.: 71999998888" />
+          </div>
+          <div class="form-group">
+            <label class="field-label" for="set-pickup">Local de retirada</label>
+            <input id="set-pickup" class="field-input" placeholder="Ex.: Pituba, Salvador - BA" />
+          </div>
+          <div class="form-group full">
+            <label class="field-label" for="set-banner">Aviso no topo da página</label>
+            <textarea id="set-banner" class="field-textarea"></textarea>
+          </div>
+          <div class="form-group full" style="flex-direction:row;justify-content:flex-end;">
+            <button type="submit" id="save-settings-btn" class="btn btn-primary">Salvar configurações</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Formulário de Novo Item / Edição -->
+      <section class="panel-card" id="item-form-card">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title" id="form-heading">Cadastrar novo item</h2>
+            <p style="font-size:0.86rem;color:var(--ink-soft);">
+              Defina uma foto principal fixa e quantas fotos extras quiser para o carrossel.
+            </p>
+          </div>
+          <button type="button" id="cancel-edit-btn" class="btn btn-ghost btn-sm" hidden>Cancelar edição</button>
+        </div>
+
+        <div id="item-form-alert" class="alert" hidden></div>
+
+        <form id="item-form" class="form-grid">
+          <div class="form-group">
+            <label class="field-label" for="item-title">Nome do item *</label>
+            <input id="item-title" class="field-input" placeholder="Ex.: Sofá retrátil 3 lugares" required />
+          </div>
+
+          <div class="form-group">
+            <label class="field-label" for="item-price">Valor (R$) *</label>
+            <input id="item-price" type="number" step="0.01" min="0" class="field-input" placeholder="Ex.: 1200.00" required />
+          </div>
+
+          <div class="form-group">
+            <label class="field-label" for="item-category">Categoria</label>
+            <select id="item-category" class="field-select"></select>
+          </div>
+
+          <div class="form-group">
+            <label class="field-label" for="item-condition">Estado de conservação</label>
+            <select id="item-condition" class="field-select"></select>
+          </div>
+
+          <div class="form-group">
+            <label class="field-label" for="item-dimensions">Medidas / Obs. de retirada</label>
+            <input id="item-dimensions" class="field-input" placeholder="Ex.: 2,10m x 1,05m · Retirar até dia 28" />
+          </div>
+
+          <div class="form-group">
+            <label class="field-label" for="item-status">Status</label>
+            <select id="item-status" class="field-select">
+              <option value="available">Disponível</option>
+              <option value="reserved">Reservado</option>
+              <option value="sold">Vendido</option>
+            </select>
+          </div>
+
+          <div class="form-group full">
+            <label class="toggle-check" style="width:fit-content;">
+              <input type="checkbox" id="item-negotiable" />
+              <span>Aceita proposta (exibir selo "Negociável")</span>
+            </label>
+          </div>
+
+          <div class="form-group full">
+            <label class="field-label" for="item-description">Descrição detalhada</label>
+            <textarea id="item-description" class="field-textarea" placeholder="Conte tempo de uso, marca, detalhes ou motivo da venda..."></textarea>
+          </div>
+
+          <!-- FOTO PRINCIPAL FIXA -->
+          <div class="form-group full">
+            <label class="field-label">Foto principal fixa (capa do card e 1ª imagem)</label>
+            <div class="upload-zone">
+              <div class="upload-zone-top">
+                <span style="font-size:0.86rem;color:var(--ink-soft);">Aparece sempre fixa na vitrine e como destaque.</span>
+                <label class="btn btn-ghost btn-sm" style="cursor:pointer;">
+                  Escolher foto principal
+                  <input id="cover-input" type="file" accept="image/*" hidden />
+                </label>
+              </div>
+              <div id="cover-preview-wrap" class="cover-preview-wrap" hidden>
+                <img id="cover-preview-img" class="cover-preview" src="" alt="Prévia da foto principal" />
+                <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-start;">
+                  <span class="badge badge-available">Foto principal selecionada</span>
+                  <button type="button" id="remove-cover-btn" class="btn btn-danger btn-sm">Remover foto principal</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- FOTOS EXTRAS DO CARROSSEL -->
+          <div class="form-group full">
+            <label class="field-label">Outras fotos (carrossel do item)</label>
+            <div class="upload-zone">
+              <div class="upload-zone-top">
+                <span style="font-size:0.86rem;color:var(--ink-soft);">Selecione quantas fotos quiser de outros ângulos ou detalhes.</span>
+                <label class="btn btn-ghost btn-sm" style="cursor:pointer;">
+                  + Adicionar fotos ao carrossel
+                  <input id="carousel-input" type="file" accept="image/*" multiple hidden />
+                </label>
+              </div>
+              <div id="carousel-preview-grid" class="gallery-preview-grid"></div>
+            </div>
+          </div>
+
+          <div class="form-group full" style="flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+            <span id="upload-progress" style="font-size:0.88rem;color:var(--ink-soft);font-weight:600;"></span>
+            <button type="submit" id="save-item-btn" class="btn btn-primary">Publicar item no catálogo</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Lista de itens -->
+      <section class="panel-card">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Itens cadastrados (<span id="admin-items-count">0</span>)</h2>
+            <p style="font-size:0.86rem;color:var(--ink-soft);">Troque o status com 1 clique quando alguém reservar ou comprar.</p>
+          </div>
+          <input type="search" id="admin-search" class="field-input" style="max-width:260px;" placeholder="Filtrar itens..." />
+        </div>
+
+        <div id="admin-items-list" class="admin-list"></div>
+      </section>
+    </div>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.min.js"></script>
+  <script src="/mudanca/shared.js"></script>
+  <script>
+    (function () {
+      const {
+        STORAGE_BUCKET,
+        ADMIN_EMAIL,
+        CATEGORIES,
+        CONDITIONS,
+        STATUS_META,
+        createClient,
+        formatBRL,
+        escapeHtml,
+        compressImageFile,
+        makeStoragePath
+      } = window.BazarShared;
+
+      const supabase = createClient();
+
+      const state = {
+        session: null,
+        authMode: 'login',
+        settings: null,
+        items: [],
+        editingId: null,
+        // coverPhoto: { url, path, file, objectUrl } | null
+        coverPhoto: null,
+        // carouselPhotos: Array<{ id?, url, path, file?, objectUrl? }>
+        carouselPhotos: [],
+        removedPaths: []
+      };
+
+      const el = {
+        logoutBtn: document.getElementById('logout-btn'),
+        authSection: document.getElementById('auth-section'),
+        authTabs: document.querySelectorAll('.auth-tab'),
+        authAlert: document.getElementById('auth-alert'),
+        authForm: document.getElementById('auth-form'),
+        authEmail: document.getElementById('auth-email'),
+        authPasswordGroup: document.getElementById('auth-password-group'),
+        authPassword: document.getElementById('auth-password'),
+        authSubmitBtn: document.getElementById('auth-submit-btn'),
+        unauthorizedSection: document.getElementById('unauthorized-section'),
+        unauthorizedText: document.getElementById('unauthorized-text'),
+        unauthorizedLogoutBtn: document.getElementById('unauthorized-logout-btn'),
+        dashboardSection: document.getElementById('dashboard-section'),
+        toggleSettingsBtn: document.getElementById('toggle-settings-btn'),
+        settingsForm: document.getElementById('settings-form'),
+        setTitle: document.getElementById('set-title'),
+        setWhatsapp: document.getElementById('set-whatsapp'),
+        setPickup: document.getElementById('set-pickup'),
+        setBanner: document.getElementById('set-banner'),
+        saveSettingsBtn: document.getElementById('save-settings-btn'),
+        itemFormCard: document.getElementById('item-form-card'),
+        formHeading: document.getElementById('form-heading'),
+        cancelEditBtn: document.getElementById('cancel-edit-btn'),
+        itemFormAlert: document.getElementById('item-form-alert'),
+        itemForm: document.getElementById('item-form'),
+        itemTitle: document.getElementById('item-title'),
+        itemPrice: document.getElementById('item-price'),
+        itemCategory: document.getElementById('item-category'),
+        itemCondition: document.getElementById('item-condition'),
+        itemDimensions: document.getElementById('item-dimensions'),
+        itemStatus: document.getElementById('item-status'),
+        itemNegotiable: document.getElementById('item-negotiable'),
+        itemDescription: document.getElementById('item-description'),
+        coverInput: document.getElementById('cover-input'),
+        coverPreviewWrap: document.getElementById('cover-preview-wrap'),
+        coverPreviewImg: document.getElementById('cover-preview-img'),
+        removeCoverBtn: document.getElementById('remove-cover-btn'),
+        carouselInput: document.getElementById('carousel-input'),
+        carouselPreviewGrid: document.getElementById('carousel-preview-grid'),
+        uploadProgress: document.getElementById('upload-progress'),
+        saveItemBtn: document.getElementById('save-item-btn'),
+        adminItemsCount: document.getElementById('admin-items-count'),
+        adminSearch: document.getElementById('admin-search'),
+        adminItemsList: document.getElementById('admin-items-list'),
+        toast: document.getElementById('toast')
+      };
+
+      let toastTimer = null;
+      function showToast(msg) {
+        el.toast.textContent = msg;
+        el.toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.toast.classList.remove('show'), 2800);
+      }
+
+      function showAlert(target, msg, type = 'info') {
+        if (!msg) {
+          target.hidden = true;
+          target.textContent = '';
+          return;
+        }
+        target.hidden = false;
+        target.className = `alert alert-${type}`;
+        target.textContent = msg;
+      }
+
+      function populateSelects() {
+        el.itemCategory.innerHTML = CATEGORIES.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+        el.itemCondition.innerHTML = CONDITIONS.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+      }
+
+      function setAuthMode(mode) {
+        state.authMode = mode;
+        el.authTabs.forEach((t) => t.classList.toggle('active', t.dataset.authMode === mode));
+        showAlert(el.authAlert, '');
+
+        if (mode === 'magic') {
+          el.authPasswordGroup.hidden = true;
+          el.authPassword.required = false;
+          el.authSubmitBtn.textContent = 'Enviar link mágico por e-mail';
+        } else if (mode === 'signup') {
+          el.authPasswordGroup.hidden = false;
+          el.authPassword.required = true;
+          el.authSubmitBtn.textContent = 'Criar senha de acesso';
+        } else {
+          el.authPasswordGroup.hidden = false;
+          el.authPassword.required = true;
+          el.authSubmitBtn.textContent = 'Entrar no painel';
+        }
+      }
+
+      function updateAuthUI(session) {
+        state.session = session;
+        if (!session) {
+          el.authSection.hidden = false;
+          el.unauthorizedSection.hidden = true;
+          el.dashboardSection.hidden = true;
+          el.logoutBtn.hidden = true;
+          return;
+        }
+
+        el.logoutBtn.hidden = false;
+        const email = (session.user?.email || '').toLowerCase();
+        if (email !== ADMIN_EMAIL.toLowerCase()) {
+          el.authSection.hidden = true;
+          el.unauthorizedSection.hidden = false;
+          el.dashboardSection.hidden = true;
+          el.unauthorizedText.textContent = `Você entrou como ${email}, mas apenas ${ADMIN_EMAIL} tem permissão para editar este bazar.`;
+          return;
+        }
+
+        el.authSection.hidden = true;
+        el.unauthorizedSection.hidden = true;
+        el.dashboardSection.hidden = false;
+        loadAdminData();
+      }
+
+      async function loadAdminData() {
+        const [settingsRes, itemsRes] = await Promise.all([
+          supabase.from('catalog_settings').select('*').limit(1).maybeSingle(),
+          supabase
+            .from('items')
+            .select('*, item_images(id, image_url, storage_path, position)')
+            .order('created_at', { ascending: false })
+        ]);
+
+        if (settingsRes.data) {
+          state.settings = settingsRes.data;
+          el.setTitle.value = settingsRes.data.site_title || '';
+          el.setWhatsapp.value = settingsRes.data.whatsapp_number || '';
+          el.setPickup.value = settingsRes.data.pickup_location || '';
+          el.setBanner.value = settingsRes.data.banner_note || '';
+        }
+
+        if (!itemsRes.error) {
+          state.items = itemsRes.data || [];
+          renderAdminList();
+        }
+      }
+
+      function renderCoverPreview() {
+        if (!state.coverPhoto) {
+          el.coverPreviewWrap.hidden = true;
+          el.coverPreviewImg.removeAttribute('src');
+          return;
+        }
+        el.coverPreviewWrap.hidden = false;
+        el.coverPreviewImg.src = state.coverPhoto.objectUrl || state.coverPhoto.url;
+      }
+
+      function renderCarouselPreview() {
+        if (state.carouselPhotos.length === 0) {
+          el.carouselPreviewGrid.innerHTML = '';
+          return;
+        }
+        el.carouselPreviewGrid.innerHTML = state.carouselPhotos
+          .map(
+            (p, idx) => `
+            <div class="gallery-preview-card" data-idx="${idx}">
+              <img src="${escapeHtml(p.objectUrl || p.url)}" alt="Foto carrossel ${idx + 1}" />
+              <div class="gallery-preview-actions">
+                <button type="button" class="mini-btn" data-action="left" title="Mover para esquerda" ${idx === 0 ? 'disabled' : ''}>◀</button>
+                <button type="button" class="mini-btn" data-action="cover" title="Tornar foto principal">★</button>
+                <button type="button" class="mini-btn" data-action="right" title="Mover para direita" ${idx === state.carouselPhotos.length - 1 ? 'disabled' : ''}>▶</button>
+                <button type="button" class="mini-btn danger" data-action="remove" title="Remover">✕</button>
+              </div>
+            </div>`
+          )
+          .join('');
+      }
+
+      function resetItemForm() {
+        if (state.coverPhoto?.objectUrl) URL.revokeObjectURL(state.coverPhoto.objectUrl);
+        state.carouselPhotos.forEach((p) => {
+          if (p.objectUrl) URL.revokeObjectURL(p.objectUrl);
+        });
+
+        state.editingId = null;
+        state.coverPhoto = null;
+        state.carouselPhotos = [];
+        state.removedPaths = [];
+
+        el.itemForm.reset();
+        el.itemStatus.value = 'available';
+        el.formHeading.textContent = 'Cadastrar novo item';
+        el.saveItemBtn.textContent = 'Publicar item no catálogo';
+        el.cancelEditBtn.hidden = true;
+        el.uploadProgress.textContent = '';
+        showAlert(el.itemFormAlert, '');
+        renderCoverPreview();
+        renderCarouselPreview();
+      }
+
+      function startEditItem(itemId) {
+        const item = state.items.find((i) => Number(i.id) === Number(itemId));
+        if (!item) return;
+
+        resetItemForm();
+        state.editingId = item.id;
+
+        el.formHeading.textContent = `Editando: ${item.title}`;
+        el.saveItemBtn.textContent = 'Salvar alterações';
+        el.cancelEditBtn.hidden = false;
+
+        el.itemTitle.value = item.title || '';
+        el.itemPrice.value = item.price ?? '';
+        el.itemCategory.value = item.category || CATEGORIES[0];
+        el.itemCondition.value = item.condition || CONDITIONS[2];
+        el.itemDimensions.value = item.dimensions || '';
+        el.itemStatus.value = item.status || 'available';
+        el.itemNegotiable.checked = Boolean(item.negotiable);
+        el.itemDescription.value = item.description || '';
+
+        if (item.cover_image_url) {
+          state.coverPhoto = {
+            url: item.cover_image_url,
+            path: item.cover_image_path || ''
+          };
+        }
+
+        const extras = [...(item.item_images || [])].sort((a, b) => (a.position - b.position) || (a.id - b.id));
+        state.carouselPhotos = extras.map((img) => ({
+          id: img.id,
+          url: img.image_url,
+          path: img.storage_path || ''
+        }));
+
+        renderCoverPreview();
+        renderCarouselPreview();
+        el.itemFormCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+
+      async function uploadPhoto(file, folder) {
+        const { blob, ext, contentType } = await compressImageFile(file);
+        const path = makeStoragePath(folder, ext);
+
+        const { error: uploadError } = await supabase.storage
+          .from(STORAGE_BUCKET)
+          .upload(path, blob, { contentType, upsert: false });
+
+        if (uploadError) throw uploadError;
+
+        const { data } = supabase.storage.from(STORAGE_BUCKET).getPublicUrl(path);
+        return { url: data.publicUrl, path };
+      }
+
+      function renderAdminList() {
+        const q = el.adminSearch.value.trim().toLowerCase();
+        const filtered = state.items.filter((item) => {
+          if (!q) return true;
+          return `${item.title} ${item.category} ${item.description}`.toLowerCase().includes(q);
+        });
+
+        el.adminItemsCount.textContent = String(state.items.length);
+
+        if (filtered.length === 0) {
+          el.adminItemsList.innerHTML = `<p style="color:var(--ink-soft);">Nenhum item cadastrado ainda.</p>`;
+          return;
+        }
+
+        el.adminItemsList.innerHTML = filtered
+          .map((item) => {
+            const status = STATUS_META[item.status] || STATUS_META.available;
+            const extraCount = (item.item_images || []).length;
+            return `
+              <div class="admin-row" data-item-id="${item.id}">
+                <img
+                  class="admin-thumb"
+                  src="${escapeHtml(item.cover_image_url || '')}"
+                  alt="${escapeHtml(item.title)}"
+                />
+                <div>
+                  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+                    <span class="badge ${status.className}">${status.label}</span>
+                    <span style="font-size:0.78rem;color:var(--ink-muted);font-weight:600;">${escapeHtml(item.category)}</span>
+                  </div>
+                  <strong style="font-size:1rem;">${escapeHtml(item.title)}</strong>
+                  <div style="font-size:0.86rem;color:var(--ink-soft);">
+                    ${formatBRL(item.price)} · ${item.cover_image_url ? '1 principal' : 'sem capa'} + ${extraCount} no carrossel
+                  </div>
+                </div>
+                <div class="admin-row-actions">
+                  <button type="button" class="btn btn-ghost btn-sm" data-status="available" ${item.status === 'available' ? 'disabled' : ''}>Disponível</button>
+                  <button type="button" class="btn btn-ghost btn-sm" data-status="reserved" ${item.status === 'reserved' ? 'disabled' : ''}>Reservado</button>
+                  <button type="button" class="btn btn-ghost btn-sm" data-status="sold" ${item.status === 'sold' ? 'disabled' : ''}>Vendido</button>
+                  <button type="button" class="btn btn-ghost btn-sm" data-action="edit">Editar</button>
+                  <button type="button" class="btn btn-danger btn-sm" data-action="delete">Excluir</button>
+                </div>
+              </div>`;
+          })
+          .join('');
+      }
+
+      // Eventos Auth
+      el.authTabs.forEach((tab) => {
+        tab.addEventListener('click', () => setAuthMode(tab.dataset.authMode));
+      });
+
+      el.authForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        showAlert(el.authAlert, '');
+        const email = el.authEmail.value.trim();
+        const password = el.authPassword.value;
+
+        el.authSubmitBtn.disabled = true;
+        try {
+          if (state.authMode === 'magic') {
+            const { error } = await supabase.auth.signInWithOtp({
+              email,
+              options: { emailRedirectTo: `${window.location.origin}/mudanca/admin/` }
+            });
+            if (error) throw error;
+            showAlert(el.authAlert, 'Link mágico enviado! Verifique seu e-mail para entrar.', 'success');
+          } else if (state.authMode === 'signup') {
+            const { data, error } = await supabase.auth.signUp({
+              email,
+              password,
+              options: { emailRedirectTo: `${window.location.origin}/mudanca/admin/` }
+            });
+            if (error) throw error;
+            if (data.session) {
+              updateAuthUI(data.session);
+            } else {
+              showAlert(
+                el.authAlert,
+                'Conta criada! Verifique o e-mail de confirmação enviado para você e depois clique em "Entrar".',
+                'success'
+              );
+            }
+          } else {
+            const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+            if (error) throw error;
+            updateAuthUI(data.session);
+          }
+        } catch (err) {
+          showAlert(el.authAlert, err.message || 'Não foi possível autenticar.', 'error');
+        } finally {
+          el.authSubmitBtn.disabled = false;
+        }
+      });
+
+      async function handleLogout() {
+        await supabase.auth.signOut();
+        updateAuthUI(null);
+      }
+      el.logoutBtn.addEventListener('click', handleLogout);
+      el.unauthorizedLogoutBtn.addEventListener('click', handleLogout);
+
+      // Configurações
+      el.toggleSettingsBtn.addEventListener('click', () => {
+        el.settingsForm.hidden = !el.settingsForm.hidden;
+      });
+
+      el.settingsForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!state.settings?.id) return;
+        el.saveSettingsBtn.disabled = true;
+        try {
+          const { data, error } = await supabase
+            .from('catalog_settings')
+            .update({
+              site_title: el.setTitle.value.trim(),
+              whatsapp_number: el.setWhatsapp.value.trim(),
+              pickup_location: el.setPickup.value.trim(),
+              banner_note: el.setBanner.value.trim()
+            })
+            .eq('id', state.settings.id)
+            .select()
+            .single();
+          if (error) throw error;
+          state.settings = data;
+          showToast('Configurações salvas!');
+        } catch (err) {
+          showToast(err.message || 'Erro ao salvar configurações.');
+        } finally {
+          el.saveSettingsBtn.disabled = false;
+        }
+      });
+
+      // Fotos
+      el.coverInput.addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        e.target.value = '';
+        if (!file) return;
+        if (state.coverPhoto?.path) state.removedPaths.push(state.coverPhoto.path);
+        if (state.coverPhoto?.objectUrl) URL.revokeObjectURL(state.coverPhoto.objectUrl);
+
+        state.coverPhoto = {
+          file,
+          objectUrl: URL.createObjectURL(file)
+        };
+        renderCoverPreview();
+      });
+
+      el.removeCoverBtn.addEventListener('click', () => {
+        if (state.coverPhoto?.path) state.removedPaths.push(state.coverPhoto.path);
+        if (state.coverPhoto?.objectUrl) URL.revokeObjectURL(state.coverPhoto.objectUrl);
+        state.coverPhoto = null;
+        renderCoverPreview();
+      });
+
+      el.carouselInput.addEventListener('change', (e) => {
+        const files = Array.from(e.target.files || []);
+        e.target.value = '';
+        for (const file of files) {
+          state.carouselPhotos.push({
+            file,
+            objectUrl: URL.createObjectURL(file)
+          });
+        }
+        renderCarouselPreview();
+      });
+
+      el.carouselPreviewGrid.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action]');
+        const card = e.target.closest('.gallery-preview-card');
+        if (!btn || !card) return;
+        const idx = Number(card.dataset.idx);
+        const action = btn.dataset.action;
+
+        if (action === 'left' && idx > 0) {
+          [state.carouselPhotos[idx - 1], state.carouselPhotos[idx]] = [state.carouselPhotos[idx], state.carouselPhotos[idx - 1]];
+        } else if (action === 'right' && idx < state.carouselPhotos.length - 1) {
+          [state.carouselPhotos[idx + 1], state.carouselPhotos[idx]] = [state.carouselPhotos[idx], state.carouselPhotos[idx + 1]];
+        } else if (action === 'remove') {
+          const [removed] = state.carouselPhotos.splice(idx, 1);
+          if (removed?.path) state.removedPaths.push(removed.path);
+          if (removed?.objectUrl) URL.revokeObjectURL(removed.objectUrl);
+        } else if (action === 'cover') {
+          const [promoted] = state.carouselPhotos.splice(idx, 1);
+          const previousCover = state.coverPhoto;
+          state.coverPhoto = promoted;
+          if (previousCover) {
+            state.carouselPhotos.unshift(previousCover);
+          }
+          renderCoverPreview();
+        }
+        renderCarouselPreview();
+      });
+
+      el.cancelEditBtn.addEventListener('click', resetItemForm);
+
+      // Salvar item
+      el.itemForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        showAlert(el.itemFormAlert, '');
+
+        if (!state.coverPhoto) {
+          showAlert(el.itemFormAlert, 'Escolha uma foto principal fixa para o item.', 'error');
+          return;
+        }
+
+        el.saveItemBtn.disabled = true;
+        try {
+          const userId = state.session.user.id;
+          const folder = `${userId}`;
+          const filesToUpload = (state.coverPhoto.file ? 1 : 0) + state.carouselPhotos.filter((p) => p.file).length;
+          let uploadedCount = 0;
+
+          let coverUrl = state.coverPhoto.url || '';
+          let coverPath = state.coverPhoto.path || '';
+
+          if (state.coverPhoto.file) {
+            uploadedCount++;
+            el.uploadProgress.textContent = `Comprimindo e enviando fotos (${uploadedCount}/${filesToUpload})...`;
+            const uploaded = await uploadPhoto(state.coverPhoto.file, folder);
+            coverUrl = uploaded.url;
+            coverPath = uploaded.path;
+          }
+
+          const resolvedCarousel = [];
+          for (const photo of state.carouselPhotos) {
+            if (photo.file) {
+              uploadedCount++;
+              el.uploadProgress.textContent = `Comprimindo e enviando fotos (${uploadedCount}/${filesToUpload})...`;
+              const uploaded = await uploadPhoto(photo.file, folder);
+              resolvedCarousel.push({ url: uploaded.url, path: uploaded.path });
+            } else {
+              resolvedCarousel.push({ url: photo.url, path: photo.path || '' });
+            }
+          }
+
+          el.uploadProgress.textContent = 'Salvando no banco de dados...';
+
+          const payload = {
+            title: el.itemTitle.value.trim(),
+            price: Number(el.itemPrice.value || 0),
+            category: el.itemCategory.value,
+            condition: el.itemCondition.value,
+            dimensions: el.itemDimensions.value.trim(),
+            status: el.itemStatus.value,
+            negotiable: el.itemNegotiable.checked,
+            description: el.itemDescription.value.trim(),
+            cover_image_url: coverUrl,
+            cover_image_path: coverPath
+          };
+
+          let savedItemId = state.editingId;
+          if (state.editingId) {
+            const { error } = await supabase.from('items').update(payload).eq('id', state.editingId);
+            if (error) throw error;
+
+            const { error: delImgErr } = await supabase.from('item_images').delete().eq('item_id', state.editingId);
+            if (delImgErr) throw delImgErr;
+          } else {
+            const { data, error } = await supabase.from('items').insert(payload).select('id').single();
+            if (error) throw error;
+            savedItemId = data.id;
+          }
+
+          if (resolvedCarousel.length > 0) {
+            const rows = resolvedCarousel.map((img, position) => ({
+              item_id: savedItemId,
+              image_url: img.url,
+              storage_path: img.path,
+              position
+            }));
+            const { error: insImgErr } = await supabase.from('item_images').insert(rows);
+            if (insImgErr) throw insImgErr;
+          }
+
+          if (state.removedPaths.length > 0) {
+            await supabase.storage.from(STORAGE_BUCKET).remove(state.removedPaths);
+          }
+
+          showToast(state.editingId ? 'Item atualizado!' : 'Item publicado no catálogo!');
+          resetItemForm();
+          await loadAdminData();
+        } catch (err) {
+          console.error(err);
+          showAlert(el.itemFormAlert, err.message || 'Erro ao salvar item.', 'error');
+        } finally {
+          el.saveItemBtn.disabled = false;
+          el.uploadProgress.textContent = '';
+        }
+      });
+
+      // Ações na lista
+      el.adminSearch.addEventListener('input', renderAdminList);
+
+      el.adminItemsList.addEventListener('click', async (e) => {
+        const row = e.target.closest('.admin-row');
+        if (!row) return;
+        const itemId = Number(row.dataset.itemId);
+
+        const statusBtn = e.target.closest('button[data-status]');
+        if (statusBtn) {
+          const newStatus = statusBtn.dataset.status;
+          statusBtn.disabled = true;
+          const { error } = await supabase.from('items').update({ status: newStatus }).eq('id', itemId);
+          if (error) {
+            showToast(error.message);
+          } else {
+            showToast('Status atualizado!');
+            await loadAdminData();
+          }
+          return;
+        }
+
+        const actionBtn = e.target.closest('button[data-action]');
+        if (!actionBtn) return;
+
+        if (actionBtn.dataset.action === 'edit') {
+          startEditItem(itemId);
+          return;
+        }
+
+        if (actionBtn.dataset.action === 'delete') {
+          const item = state.items.find((i) => Number(i.id) === itemId);
+          if (!item || !window.confirm(`Excluir "${item.title}" e todas as fotos dele?`)) return;
+
+          const paths = [];
+          if (item.cover_image_path) paths.push(item.cover_image_path);
+          (item.item_images || []).forEach((img) => {
+            if (img.storage_path) paths.push(img.storage_path);
+          });
+
+          const { error } = await supabase.from('items').delete().eq('id', itemId);
+          if (error) {
+            showToast(error.message);
+            return;
+          }
+          if (paths.length > 0) {
+            await supabase.storage.from(STORAGE_BUCKET).remove(paths);
+          }
+          if (state.editingId === itemId) resetItemForm();
+          showToast('Item excluído.');
+          await loadAdminData();
+        }
+      });
+
+      // Inicialização
+      populateSelects();
+      setAuthMode('login');
+
+      supabase.auth.getSession().then(({ data }) => {
+        updateAuthUI(data.session);
+      });
+
+      supabase.auth.onAuthStateChange((_event, session) => {
+        updateAuthUI(session);
+      });
+    })();
+  </script>
+</body>
+</html>
